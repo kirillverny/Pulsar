@@ -22,6 +22,7 @@ use pulsar_core::layout::{CellPart, ItemNames, Rect, single_parts};
 use pulsar_core::metric::{ItemKind, Snapshot};
 use pulsar_core::recording::Recorder;
 use pulsar_core::reorder::{self, Slot};
+use pulsar_core::sources::{external_slot, read_external, request_external_refresh};
 use pulsar_core::update::{self as release, Outcome, UpdateState};
 use pulsar_core::{crash, games, paths, profile, sampler, tr};
 use windows::Win32::Foundation::{HINSTANCE, HWND, LPARAM, LRESULT, POINT, WPARAM};
@@ -2275,15 +2276,28 @@ impl App {
     }
 
     /// Returns whether Task Manager should open: a plain click opens it,
-    /// a Ctrl+click opens the details window instead.
-    fn on_click(&mut self, overlay: HWND, x: i32, y: i32, ctrl: bool) -> bool {
+    /// a Ctrl+click opens the details window instead. On an external item a
+    /// click asks its writer for a fresh reading, and Shift+click opens the
+    /// address its file gives.
+    fn on_click(&mut self, overlay: HWND, x: i32, y: i32, ctrl: bool, shift: bool) -> bool {
         let item = self.hit(overlay, x, y);
         self.close_popup();
         self.hover.disarm(key(overlay));
         if ctrl {
             self.open_details(item);
+            return false;
         }
-        !ctrl
+        if let Some(slot) = item.and_then(external_slot) {
+            if shift {
+                if let Some(url) = read_external(slot).and_then(|r| r.open) {
+                    menu::shell_open_detached(url);
+                }
+            } else {
+                request_external_refresh(slot);
+            }
+            return false;
+        }
+        true
     }
 
     /// Opens the details window on the page for `item`, or brings it forward.
@@ -2982,8 +2996,8 @@ unsafe extern "system" fn overlay_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPA
             .unwrap_or(false);
             if !dragged {
                 let (x, y) = signed_words(lp.0 as usize);
-                let ctrl = ctrl_held(wp);
-                if with_app(|a| a.on_click(hwnd, x, y, ctrl)).unwrap_or(!ctrl) {
+                let (ctrl, shift) = (ctrl_held(wp), shift_held(wp));
+                if with_app(|a| a.on_click(hwnd, x, y, ctrl, shift)).unwrap_or(!ctrl) {
                     menu::open_task_manager();
                 }
             }

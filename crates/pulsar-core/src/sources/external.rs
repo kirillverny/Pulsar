@@ -13,13 +13,18 @@
 //!     { "label": "5 hours", "value": "42% · resets 18:30" },
 //!     { "label": "Week", "value": "61% · resets Mon 09:00" }
 //!   ],
-//!   "updated_at": 1765440000
+//!   "updated_at": 1765440000,
+//!   "open": "https://claude.ai/settings/usage"
 //! }
 //! ```
 //!
 //! `value` is a percentage, 0 to 100, drawn on the overlay. `title` heads the
 //! popup, `rows` fill it, and `updated_at` (Unix seconds) adds how long ago
 //! the reading was taken. Every field may be left out.
+//!
+//! Clicking the item leaves `<slot>.refresh` beside the file, for the writer
+//! to take as a request for a fresh reading; Pulsar runs nothing itself.
+//! Shift+click opens `open`, which must be an `https://` address.
 
 use std::path::PathBuf;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -41,6 +46,8 @@ pub struct ExternalReading {
     pub value: Option<f64>,
     pub rows: Vec<ExternalRow>,
     pub updated_at: Option<f64>,
+    /// An `https://` address; anything else is dropped.
+    pub open: Option<String>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Deserialize)]
@@ -64,6 +71,7 @@ impl ExternalReading {
             row.value = plain(&row.value);
         }
         reading.updated_at = reading.updated_at.filter(|t| t.is_finite() && *t > 0.0);
+        reading.open = reading.open.filter(|url| web_address(url));
         Some(reading)
     }
 
@@ -82,6 +90,32 @@ fn plain(text: &str) -> String {
         .collect::<String>()
         .trim()
         .to_string()
+}
+
+/// Only a plain `https://` address may be opened from a file another
+/// program writes: no other scheme, no spaces, no control characters.
+fn web_address(url: &str) -> bool {
+    url.len() <= 2048
+        && url.len() > "https://".len()
+        && url
+            .get(..8)
+            .is_some_and(|s| s.eq_ignore_ascii_case("https://"))
+        && !url.chars().any(|c| c.is_control() || c.is_whitespace())
+}
+
+/// Asks the writer for a fresh reading: leaves `<slot>.refresh` beside the
+/// file. Nothing happens if no writer looks for it.
+pub fn request_external_refresh(slot: u8) {
+    let Some(path) = external_path(slot) else {
+        return;
+    };
+    let marker = path.with_extension("refresh");
+    if let Err(e) = std::fs::write(&marker, b"") {
+        log::warn!(
+            "could not ask for a fresh reading in {}: {e}",
+            marker.display()
+        );
+    }
 }
 
 /// The file an external item reads; `slot` counts from 1.
@@ -210,6 +244,33 @@ mod tests {
                 .value,
             Some(7.0)
         );
+    }
+
+    #[test]
+    fn only_web_addresses_may_be_opened() {
+        let open = |url: &str| {
+            ExternalReading::parse(&format!(r#"{{"open":{url:?}}}"#))
+                .unwrap()
+                .open
+        };
+        assert_eq!(
+            open("https://claude.ai/settings/usage").as_deref(),
+            Some("https://claude.ai/settings/usage")
+        );
+        assert_eq!(
+            open("HTTPS://example.com").as_deref(),
+            Some("HTTPS://example.com")
+        );
+        for bad in [
+            "http://example.com",
+            "file:///C:/Windows/System32/cmd.exe",
+            "calc.exe",
+            "https://",
+            "https://a b",
+            "https://a\nb",
+        ] {
+            assert_eq!(open(bad), None, "{bad}");
+        }
     }
 
     #[test]
