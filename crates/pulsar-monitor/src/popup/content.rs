@@ -24,6 +24,12 @@ pub enum Block {
         heading: &'static str,
         values: Vec<f64>,
     },
+    /// A label and aligned value columns a row, under optional headings
+    /// (external items).
+    Table {
+        columns: Vec<String>,
+        rows: Vec<(String, Vec<String>)>,
+    },
     /// Shares of a whole as one stacked bar, with a legend row per part.
     Composition {
         heading: &'static str,
@@ -318,13 +324,21 @@ fn history_range(history: &HistoryStore, key: MetricKey) -> Option<String> {
     ))
 }
 
-/// An external item's title and rows, as its file gives them, and how long
-/// ago it was written.
-fn external_rows(kind: ItemKind) -> (&'static str, Vec<(String, String)>) {
+/// An external item's title, table and rows, as its file gives them, and
+/// how long ago it was written.
+fn external_blocks(kind: ItemKind) -> (&'static str, Option<Block>, Vec<(String, String)>) {
     let name = crate::names::item_name(kind);
     let Some(reading) = external_slot(kind).and_then(read_external) else {
-        return (name, Vec::new());
+        return (name, None, Vec::new());
     };
+    let table = reading.table.as_ref().map(|t| Block::Table {
+        columns: t.columns.clone(),
+        rows: t
+            .rows
+            .iter()
+            .map(|r| (r.label.clone(), r.values.clone()))
+            .collect(),
+    });
     let mut rows: Vec<(String, String)> = reading
         .rows
         .iter()
@@ -337,7 +351,7 @@ fn external_rows(kind: ItemKind) -> (&'static str, Vec<(String, String)>) {
         ));
     }
     let title = reading.title.map_or(name, interned);
-    (title, rows)
+    (title, table, rows)
 }
 
 /// A `'static` copy of `text`, made once per distinct text: popup titles
@@ -1118,15 +1132,18 @@ pub fn build_with(
             }],
         ),
         ItemKind::External1 | ItemKind::External2 => {
-            let (title, rows) = external_rows(kind);
+            let (title, table, rows) = external_blocks(kind);
             (
                 title,
                 cell_value(kind, CellPart::Main, snapshot),
                 vec![CellPart::Main],
-                vec![Block::Rows {
-                    heading: None,
-                    rows,
-                }],
+                table
+                    .into_iter()
+                    .chain([Block::Rows {
+                        heading: None,
+                        rows,
+                    }])
+                    .collect(),
             )
         }
     };
@@ -1170,6 +1187,7 @@ pub fn build_with(
     blocks.retain(|b| match b {
         Block::Rows { rows, .. } => !rows.is_empty(),
         Block::Bars { .. } => true,
+        Block::Table { rows, .. } => !rows.is_empty(),
         Block::Composition { parts, .. } => !parts.is_empty(),
     });
     PopupContent {
@@ -1261,6 +1279,7 @@ mod tests {
         match block {
             Block::Rows { heading, .. } => *heading,
             Block::Bars { heading, .. } | Block::Composition { heading, .. } => Some(heading),
+            Block::Table { .. } => None,
         }
     }
 

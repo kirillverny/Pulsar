@@ -9,6 +9,13 @@
 //! {
 //!   "title": "Claude",
 //!   "value": 42,
+//!   "table": {
+//!     "columns": ["Used", "Left", "Resets in"],
+//!     "rows": [
+//!       { "label": "5 hours", "values": ["42%", "58%", "3:12"] },
+//!       { "label": "Week", "values": ["61%", "39%", "2 d 11:02"] }
+//!     ]
+//!   },
 //!   "rows": [
 //!     { "label": "5 hours", "value": "42% · resets 18:30" },
 //!     { "label": "Week", "value": "61% · resets Mon 09:00" }
@@ -19,8 +26,10 @@
 //! ```
 //!
 //! `value` is a percentage, 0 to 100, drawn on the overlay. `title` heads the
-//! popup, `rows` fill it, and `updated_at` (Unix seconds) adds how long ago
-//! the reading was taken. Every field may be left out.
+//! popup; `table` comes first in it, a label and up to four aligned columns
+//! a row under optional headings, then `rows`, a label and a value each.
+//! `updated_at` (Unix seconds) adds how long ago the reading was taken.
+//! Every field may be left out.
 //!
 //! Clicking the item leaves `<slot>.refresh` beside the file, for the writer
 //! to take as a request for a fresh reading; Pulsar runs nothing itself.
@@ -38,12 +47,15 @@ const MAX_BYTES: u64 = 64 * 1024;
 /// At most this many popup rows, each cut to `MAX_TEXT` characters.
 const MAX_ROWS: usize = 12;
 const MAX_TEXT: usize = 80;
+/// Table columns besides the label.
+const MAX_COLUMNS: usize = 4;
 
 #[derive(Clone, Debug, Default, PartialEq, Deserialize)]
 #[serde(default)]
 pub struct ExternalReading {
     pub title: Option<String>,
     pub value: Option<f64>,
+    pub table: Option<ExternalTable>,
     pub rows: Vec<ExternalRow>,
     pub updated_at: Option<f64>,
     /// An `https://` address; anything else is dropped.
@@ -57,6 +69,35 @@ pub struct ExternalRow {
     pub value: String,
 }
 
+#[derive(Clone, Debug, Default, PartialEq, Deserialize)]
+#[serde(default)]
+pub struct ExternalTable {
+    /// Headings over the value columns; empty for none.
+    pub columns: Vec<String>,
+    pub rows: Vec<ExternalTableRow>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Deserialize)]
+#[serde(default)]
+pub struct ExternalTableRow {
+    pub label: String,
+    pub values: Vec<String>,
+}
+
+impl ExternalTable {
+    fn clean(mut self) -> Option<Self> {
+        self.columns.truncate(MAX_COLUMNS);
+        self.columns = self.columns.iter().map(|c| plain(c)).collect();
+        self.rows.truncate(MAX_ROWS);
+        for row in &mut self.rows {
+            row.label = plain(&row.label);
+            row.values.truncate(MAX_COLUMNS);
+            row.values = row.values.iter().map(|v| plain(v)).collect();
+        }
+        (!self.rows.is_empty()).then_some(self)
+    }
+}
+
 impl ExternalReading {
     pub fn parse(text: &str) -> Option<Self> {
         let mut reading: Self = serde_json::from_str(text.trim_start_matches('\u{FEFF}')).ok()?;
@@ -65,6 +106,7 @@ impl ExternalReading {
             .filter(|v| v.is_finite())
             .map(|v| v.clamp(0.0, 100.0));
         reading.title = reading.title.map(|t| plain(&t)).filter(|t| !t.is_empty());
+        reading.table = reading.table.and_then(ExternalTable::clean);
         reading.rows.truncate(MAX_ROWS);
         for row in &mut reading.rows {
             row.label = plain(&row.label);
@@ -209,6 +251,26 @@ mod tests {
         assert_eq!(
             r.age_seconds(UNIX_EPOCH + Duration::from_secs(160)),
             Some(60.0)
+        );
+    }
+
+    #[test]
+    fn reads_a_table_and_keeps_it_in_bounds() {
+        let r = ExternalReading::parse(
+            r#"{"table":{"columns":["Used","Left","Resets in","a","b"],
+                "rows":[{"label":"5 h","values":["33%","67%","3:12","x","y","z"]}]}}"#,
+        )
+        .unwrap();
+        let table = r.table.unwrap();
+        assert_eq!(table.columns.len(), MAX_COLUMNS);
+        assert_eq!(table.rows[0].label, "5 h");
+        assert_eq!(table.rows[0].values.len(), MAX_COLUMNS);
+        assert_eq!(table.rows[0].values[2], "3:12");
+        assert_eq!(
+            ExternalReading::parse(r#"{"table":{"columns":["a"],"rows":[]}}"#)
+                .unwrap()
+                .table,
+            None
         );
     }
 

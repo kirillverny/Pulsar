@@ -323,6 +323,46 @@ fn draw(
                     y += m.line_h;
                 }
             }
+            Block::Table { columns, rows } => {
+                // Value columns are right-aligned, each as wide as its widest
+                // cell or heading; the label takes what is left.
+                let n = rows.iter().map(|(_, v)| v.len()).max().unwrap_or(0);
+                let widths: Vec<f32> = (0..n)
+                    .map(|i| {
+                        columns
+                            .get(i)
+                            .into_iter()
+                            .chain(rows.iter().filter_map(|(_, v)| v.get(i)))
+                            .map(|s| text.width(s, m.font_px))
+                            .fold(0.0, f32::max)
+                    })
+                    .collect();
+                let mut rights = Vec::with_capacity(n);
+                let mut edge = right;
+                for w in widths.iter().rev() {
+                    rights.push(edge);
+                    edge -= w + gap;
+                }
+                rights.reverse();
+                let label_room = (edge - m.pad).max(0.0);
+                let line = |cells: &[String], color, y: f32| -> Result<()> {
+                    for (cell, &cell_right) in cells.iter().zip(&rights) {
+                        let w = text.width(cell, m.font_px);
+                        r.text_at(text, &body, cell, cell_right - w, y, color)?;
+                    }
+                    Ok(())
+                };
+                if columns.iter().any(|c| !c.is_empty()) {
+                    line(columns, p.popup_label, y)?;
+                    y += m.line_h;
+                }
+                for (label, values) in rows {
+                    line(values, p.popup_text, y)?;
+                    let label = ellipsize(label, label_room, m.font_px, text);
+                    r.text_at(text, &body, &label, m.pad, y, p.popup_text)?;
+                    y += m.line_h;
+                }
+            }
             Block::Bars { values, .. } if values.is_empty() => continue,
             Block::Bars { heading, values } => {
                 let heading = ellipsize(heading, right - m.pad, m.font_px, text);

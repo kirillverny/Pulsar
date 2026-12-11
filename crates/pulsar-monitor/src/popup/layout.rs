@@ -61,6 +61,14 @@ fn block_height(block: &Block, m: &Metrics) -> f32 {
         }
         Block::Bars { values, .. } if values.is_empty() => 0.0,
         Block::Bars { .. } => m.line_h + m.bars_h,
+        Block::Table { columns, rows } => {
+            let head = if columns.iter().any(|c| !c.is_empty()) {
+                m.line_h
+            } else {
+                0.0
+            };
+            head + rows.len() as f32 * m.line_h
+        }
         Block::Composition { parts, .. } => {
             m.line_h + m.stack_h + m.block_gap / 2.0 + parts.len() as f32 * m.line_h
         }
@@ -439,6 +447,23 @@ mod tests {
         let a = height(&content(vec![rows(2)]), &m);
         let b = height(&content(vec![rows(5)]), &m);
         assert_eq!(b - a, 3.0 * 16.0);
+    }
+
+    #[test]
+    fn a_table_takes_a_line_a_row_plus_one_for_headings() {
+        let m = Metrics::new(96, 12.0, 16.0);
+        let table = |columns: Vec<String>| Block::Table {
+            columns,
+            rows: vec![("5 h".into(), vec!["33%".into(), "67%".into()]); 2],
+        };
+        let base = height(&content(vec![]), &m);
+        let bare = height(&content(vec![table(Vec::new())]), &m);
+        let headed = height(
+            &content(vec![table(vec!["Used".into(), "Left".into()])]),
+            &m,
+        );
+        assert_eq!(headed - bare, 16.0);
+        assert!(bare - base >= 2.0 * 16.0);
     }
 
     #[test]

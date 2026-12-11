@@ -811,6 +811,11 @@ impl<'a> Section<'a> {
                     pairs.extend(rows.iter().map(|(l, v)| (l.as_str(), v.as_str())));
                 }
                 Block::Bars { values, .. } => cores = values,
+                // The widget pairs a label with one value: the first column.
+                Block::Table { rows, .. } => pairs.extend(
+                    rows.iter()
+                        .map(|(l, v)| (l.as_str(), v.first().map_or("", String::as_str))),
+                ),
                 Block::Composition { parts, .. } => {
                     shares = parts.iter().map(|(_, v, _)| v.max(0.0)).collect();
                     pairs.extend(parts.iter().map(|(l, _, v)| (l.as_str(), v.as_str())));

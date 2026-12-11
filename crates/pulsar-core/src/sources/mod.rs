@@ -21,8 +21,8 @@ pub use disk_io::{DiskIoSource, drive_letter};
 pub use disk_space::{DiskSpaceSource, fixed_drives, used_percent};
 pub use energy_meter::EnergyMeterSource;
 pub use external::{
-    ExternalReading, ExternalRow, ExternalSource, external_path, external_slot, read_external,
-    request_external_refresh,
+    ExternalReading, ExternalRow, ExternalSource, ExternalTable, ExternalTableRow, external_path,
+    external_slot, read_external, request_external_refresh,
 };
 pub use frames::FramesSource;
 pub use gpu::{GpuSource, GpuUsage, aggregate_engines, parse_engine_instance};
