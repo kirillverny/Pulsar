@@ -3,6 +3,7 @@ mod cpu;
 mod disk_io;
 mod disk_space;
 mod energy_meter;
+mod external;
 mod frames;
 mod gpu;
 mod gpu_power;
@@ -19,6 +20,9 @@ pub use cpu::CpuSource;
 pub use disk_io::{DiskIoSource, drive_letter};
 pub use disk_space::{DiskSpaceSource, fixed_drives, used_percent};
 pub use energy_meter::EnergyMeterSource;
+pub use external::{
+    ExternalReading, ExternalRow, ExternalSource, external_path, external_slot, read_external,
+};
 pub use frames::FramesSource;
 pub use gpu::{GpuSource, GpuUsage, aggregate_engines, parse_engine_instance};
 pub use gpu_power::{CardPower, GpuPowerSource, total_watts};

@@ -1061,6 +1061,14 @@ msgid "Battery"
 msgstr "バッテリー"
 
 #: src/names.rs
+msgid "External 1"
+msgstr ""
+
+#: src/names.rs
+msgid "External 2"
+msgstr ""
+
+#: src/names.rs
 msgid "Area graph"
 msgstr "面グラフ"
 
@@ -1283,6 +1291,18 @@ msgstr "0.1% Low"
 #: src/popup/content.rs
 msgid "Display ({})"
 msgstr "ディスプレイ（{}）"
+
+#: src/popup/content.rs
+msgid "Updated"
+msgstr ""
+
+#: src/popup/content.rs
+msgid "ago"
+msgstr ""
+
+#: src/popup/content.rs
+msgid "External"
+msgstr ""
 
 #: src/popup/content.rs
 msgid "Jitter"

@@ -419,6 +419,8 @@ fn kind_key(kind: ItemKind) -> &'static str {
         ItemKind::ChipsetTemp => "chipset_temp",
         ItemKind::Battery => "battery",
         ItemKind::Fps => "fps",
+        ItemKind::External1 => "external1",
+        ItemKind::External2 => "external2",
     }
 }
 

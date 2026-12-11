@@ -23,6 +23,7 @@ pub enum SourceId {
     ThermalZones,
     EnergyMeter,
     GpuPower,
+    External,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -44,11 +45,13 @@ pub enum ItemKind {
     Battery,
     Fps,
     GpuPower,
+    External1,
+    External2,
 }
 
 impl ItemKind {
     /// Default display order; adjacent pairs share a text-mode column.
-    pub const ALL: [ItemKind; 16] = [
+    pub const ALL: [ItemKind; 18] = [
         ItemKind::Cpu,
         ItemKind::CpuTemp,
         ItemKind::CpuPower,
@@ -65,6 +68,8 @@ impl ItemKind {
         ItemKind::Ping,
         ItemKind::Battery,
         ItemKind::Fps,
+        ItemKind::External1,
+        ItemKind::External2,
     ];
 
     pub fn source(self) -> SourceId {
@@ -83,6 +88,7 @@ impl ItemKind {
             ItemKind::Battery => SourceId::Battery,
             ItemKind::Fps => SourceId::Frames,
             ItemKind::GpuPower => SourceId::GpuPower,
+            ItemKind::External1 | ItemKind::External2 => SourceId::External,
         }
     }
 
@@ -104,6 +110,8 @@ impl ItemKind {
             ItemKind::Battery => crate::tr!("BAT"),
             ItemKind::Fps => crate::tr!("FPS"),
             ItemKind::GpuPower => crate::tr!("GPWR"),
+            ItemKind::External1 => crate::tr!("EXT1"),
+            ItemKind::External2 => crate::tr!("EXT2"),
         }
     }
 
@@ -126,6 +134,8 @@ impl ItemKind {
             ItemKind::Battery => "E",
             ItemKind::Fps => "R",
             ItemKind::GpuPower => "Q",
+            ItemKind::External1 => "X",
+            ItemKind::External2 => "Y",
         }
     }
 }
@@ -270,6 +280,8 @@ pub enum MetricKey {
     /// The rate the slowest 1% and 0.1% of recent frames would run at.
     FrameRateLow1,
     FrameRateLow01,
+    /// An external item's reading, by slot counting from 1.
+    ExternalPercent(u8),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -347,7 +359,8 @@ impl MetricKey {
             | DriveActivePercent(_)
             | DriveUsedPercent(_)
             | BatteryPercent
-            | BatteryHealthPercent => Unit::Percent,
+            | BatteryHealthPercent
+            | ExternalPercent(_) => Unit::Percent,
             MemUsedBytes
             | MemAvailableBytes
             | MemTotalBytes

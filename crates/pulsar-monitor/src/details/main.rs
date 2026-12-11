@@ -63,7 +63,9 @@ fn page_for(item: Option<ItemKind>) -> Page {
             | ItemKind::Fps,
         ) => Page::Gpu,
         Some(ItemKind::Disk | ItemKind::DiskTemp) => Page::Storage,
-        Some(ItemKind::ChipsetTemp | ItemKind::Battery) => Page::System,
+        Some(
+            ItemKind::ChipsetTemp | ItemKind::Battery | ItemKind::External1 | ItemKind::External2,
+        ) => Page::System,
         Some(ItemKind::Network | ItemKind::Ping) => Page::Network,
     }
 }

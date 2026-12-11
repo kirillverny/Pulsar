@@ -294,6 +294,8 @@ pub fn primary_metric(kind: ItemKind) -> MetricKey {
         ItemKind::ChipsetTemp => MetricKey::ChipsetTempC,
         ItemKind::Battery => MetricKey::BatteryPercent,
         ItemKind::Fps => MetricKey::FrameRate,
+        ItemKind::External1 => MetricKey::ExternalPercent(1),
+        ItemKind::External2 => MetricKey::ExternalPercent(2),
     }
 }
 
@@ -396,6 +398,7 @@ pub fn cell_icon(kind: ItemKind, part: CellPart) -> &'static str {
         (ItemKind::Ping, _) => "\u{EC05}",
         (ItemKind::Battery, _) => "\u{E83F}",
         (ItemKind::Fps, _) => "\u{E7FC}",
+        (ItemKind::External1 | ItemKind::External2, _) => "\u{E99A}",
     }
 }
 

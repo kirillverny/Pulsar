@@ -1966,7 +1966,9 @@ sample_interval_ms = 1
                 ItemKind::Network,
                 ItemKind::Ping,
                 ItemKind::Battery,
-                ItemKind::Fps
+                ItemKind::Fps,
+                ItemKind::External1,
+                ItemKind::External2
             ]
         );
     }

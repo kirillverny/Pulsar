@@ -674,7 +674,7 @@ mod tests {
         assert_eq!(asset.version(), Version(0, 7, 0));
         assert_eq!(
             asset.url(),
-            "https://github.com/oMaN-Rod/Pulsar/releases/download/v0.7.0/pulsar-0.7.0-setup.exe"
+            "https://github.com/kirillverny/Pulsar/releases/download/v0.7.0/pulsar-0.7.0-setup.exe"
         );
         assert_eq!(asset.verify_bytes(b"setup"), Ok(()));
     }

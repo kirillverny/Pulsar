@@ -29,6 +29,8 @@ fn item_columns(kind: ItemKind) -> &'static [MetricKey] {
         ItemKind::Ping => &[PingMs],
         ItemKind::Battery => &[BatteryPercent],
         ItemKind::Fps => &[AppFrameRate, FrameTimeMs],
+        ItemKind::External1 => &[ExternalPercent(1)],
+        ItemKind::External2 => &[ExternalPercent(2)],
     }
 }
 

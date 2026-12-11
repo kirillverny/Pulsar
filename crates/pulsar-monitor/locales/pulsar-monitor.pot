@@ -1059,6 +1059,14 @@ msgid "Battery"
 msgstr ""
 
 #: src/names.rs
+msgid "External 1"
+msgstr ""
+
+#: src/names.rs
+msgid "External 2"
+msgstr ""
+
+#: src/names.rs
 msgid "Area graph"
 msgstr ""
 
@@ -1280,6 +1288,18 @@ msgstr ""
 
 #: src/popup/content.rs
 msgid "Display ({})"
+msgstr ""
+
+#: src/popup/content.rs
+msgid "Updated"
+msgstr ""
+
+#: src/popup/content.rs
+msgid "ago"
+msgstr ""
+
+#: src/popup/content.rs
+msgid "External"
 msgstr ""
 
 #: src/popup/content.rs

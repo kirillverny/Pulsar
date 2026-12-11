@@ -27,6 +27,8 @@ pub fn item_msgid(kind: ItemKind) -> &'static str {
         ItemKind::ChipsetTemp => tr_noop!("Chipset temperature"),
         ItemKind::Fps => tr_noop!("Frame rate"),
         ItemKind::Battery => tr_noop!("Battery"),
+        ItemKind::External1 => tr_noop!("External 1"),
+        ItemKind::External2 => tr_noop!("External 2"),
     }
 }
 

@@ -6,7 +6,7 @@ use pulsar_core::gpu_slots::GpuSlots;
 use pulsar_core::history::HistoryStore;
 use pulsar_core::layout::{CellPart, network_parts, value_metric};
 use pulsar_core::metric::{GpuEngineKind, ItemKind, MetricKey, Snapshot, SourceId, Unit};
-use pulsar_core::sources::{ProcessSort, top_by};
+use pulsar_core::sources::{ProcessSort, external_slot, read_external, top_by};
 use pulsar_core::tr;
 
 use pulsar_core::display::{
@@ -316,6 +316,50 @@ fn history_range(history: &HistoryStore, key: MetricKey) -> Option<String> {
         format_value(h.avg()?, unit),
         format_value(h.max()?, unit)
     ))
+}
+
+/// An external item's title and rows, as its file gives them, and how long
+/// ago it was written.
+fn external_rows(kind: ItemKind) -> (&'static str, Vec<(String, String)>) {
+    let name = crate::names::item_name(kind);
+    let Some(reading) = external_slot(kind).and_then(read_external) else {
+        return (name, Vec::new());
+    };
+    let mut rows: Vec<(String, String)> = reading
+        .rows
+        .iter()
+        .map(|row| (row.label.clone(), row.value.clone()))
+        .collect();
+    if let Some(age) = reading.age_seconds(std::time::SystemTime::now()) {
+        rows.push((
+            tr!("Updated").to_string(),
+            format!("{} {}", format_value(age, Unit::Seconds), tr!("ago")),
+        ));
+    }
+    let title = reading.title.map_or(name, interned);
+    (title, rows)
+}
+
+/// A `'static` copy of `text`, made once per distinct text: popup titles
+/// are `'static`, and an external item's title changes rarely if ever.
+fn interned(text: String) -> &'static str {
+    use std::collections::HashSet;
+    use std::sync::{Mutex, OnceLock};
+    static TITLES: OnceLock<Mutex<HashSet<&'static str>>> = OnceLock::new();
+    let mut titles = TITLES
+        .get_or_init(Default::default)
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
+    if let Some(&known) = titles.get(text.as_str()) {
+        return known;
+    }
+    // A handful of titles at most; past that, stop keeping new ones.
+    if titles.len() >= 16 {
+        return tr!("External");
+    }
+    let leaked: &'static str = Box::leak(text.into_boxed_str());
+    titles.insert(leaked);
+    leaked
 }
 
 /// What the detailed popup adds to the standard one's first rows.
@@ -1073,6 +1117,18 @@ pub fn build_with(
                 rows: battery_rows(snapshot),
             }],
         ),
+        ItemKind::External1 | ItemKind::External2 => {
+            let (title, rows) = external_rows(kind);
+            (
+                title,
+                cell_value(kind, CellPart::Main, snapshot),
+                vec![CellPart::Main],
+                vec![Block::Rows {
+                    heading: None,
+                    rows,
+                }],
+            )
+        }
     };
     match options.detail {
         PopupDetail::Simple => blocks.clear(),

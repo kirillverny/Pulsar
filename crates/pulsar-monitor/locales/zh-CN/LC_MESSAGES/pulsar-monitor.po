@@ -1062,6 +1062,14 @@ msgid "Battery"
 msgstr "电池"
 
 #: src/names.rs
+msgid "External 1"
+msgstr ""
+
+#: src/names.rs
+msgid "External 2"
+msgstr ""
+
+#: src/names.rs
 msgid "Area graph"
 msgstr "面积图"
 
@@ -1284,6 +1292,18 @@ msgstr "0.1% 低帧"
 #: src/popup/content.rs
 msgid "Display ({})"
 msgstr "显示器（{}）"
+
+#: src/popup/content.rs
+msgid "Updated"
+msgstr ""
+
+#: src/popup/content.rs
+msgid "ago"
+msgstr ""
+
+#: src/popup/content.rs
+msgid "External"
+msgstr ""
 
 #: src/popup/content.rs
 msgid "Jitter"

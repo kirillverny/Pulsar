@@ -303,8 +303,8 @@ fn notes_text(body: &str) -> String {
 mod tests {
     use super::*;
 
-    const URL: &str = "https://github.com/oMaN-Rod/Pulsar/releases/tag/v0.2.0";
-    const JSON: &str = r#"{"tag_name":"v0.2.0","html_url":"https://github.com/oMaN-Rod/Pulsar/releases/tag/v0.2.0","draft":false,"prerelease":false,"body":"notes","assets":[]}"#;
+    const URL: &str = "https://github.com/kirillverny/Pulsar/releases/tag/v0.2.0";
+    const JSON: &str = r#"{"tag_name":"v0.2.0","html_url":"https://github.com/kirillverny/Pulsar/releases/tag/v0.2.0","draft":false,"prerelease":false,"body":"notes","assets":[]}"#;
 
     fn release(tag: &str, url: &str) -> Release {
         Release {

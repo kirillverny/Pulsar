@@ -8,9 +8,9 @@ use crate::gpu_slots::{GpuAdapter, GpuSlots};
 use crate::hardware::DriveTempSource;
 use crate::metric::{ItemKind, Snapshot, Source, SourceError, SourceId};
 use crate::sources::{
-    BatterySource, CpuSource, DiskIoSource, DiskSpaceSource, EnergyMeterSource, FramesSource,
-    GpuPowerSource, GpuSensorsSource, GpuSource, MemorySource, NetworkSource, PingSource,
-    ProcessesSource, SensorServiceSource, ThermalZoneSource,
+    BatterySource, CpuSource, DiskIoSource, DiskSpaceSource, EnergyMeterSource, ExternalSource,
+    FramesSource, GpuPowerSource, GpuSensorsSource, GpuSource, MemorySource, NetworkSource,
+    PingSource, ProcessesSource, SensorServiceSource, ThermalZoneSource,
 };
 
 pub type ProcessesFactory = Box<dyn Fn() -> Box<dyn Source> + Send>;
@@ -361,6 +361,8 @@ fn item_sources(kind: ItemKind, config: &Config) -> Vec<Box<dyn Source>> {
         ItemKind::Battery => vec![Box::new(BatterySource::default())],
         ItemKind::Fps => vec![Box::new(FramesSource::new(config.frames.monitor.clone()))],
         ItemKind::GpuPower => vec![Box::new(GpuPowerSource::default())],
+        ItemKind::External1 => vec![Box::new(ExternalSource::new(1))],
+        ItemKind::External2 => vec![Box::new(ExternalSource::new(2))],
         ItemKind::GpuTemp
         | ItemKind::GpuMemory
         | ItemKind::CpuTemp
@@ -419,7 +421,14 @@ fn popup_sensor_sources() -> Vec<Box<dyn Source>> {
 /// the service, and NVIDIA's library keeps about 20 MB once loaded, even
 /// after it is freed.
 fn sampled_as_extra(kind: ItemKind) -> bool {
-    !matches!(kind, ItemKind::Ping | ItemKind::Fps | ItemKind::GpuPower)
+    !matches!(
+        kind,
+        ItemKind::Ping
+            | ItemKind::Fps
+            | ItemKind::GpuPower
+            | ItemKind::External1
+            | ItemKind::External2
+    )
 }
 
 /// Windows' own readings, for what the sensor service did not provide;
