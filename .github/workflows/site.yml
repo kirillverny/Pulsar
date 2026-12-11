@@ -25,6 +25,9 @@ concurrency:
 
 jobs:
   build:
+    # The theme site is the original repository's; a fork does not publish it,
+    # and its catalog does not know the fork's external items.
+    if: github.repository == 'oMaN-Rod/Pulsar'
     runs-on: ubuntu-latest
     defaults:
       run:
