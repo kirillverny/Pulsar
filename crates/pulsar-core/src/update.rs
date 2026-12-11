@@ -452,7 +452,7 @@ mod tests {
         }
         let differently_cased = release(
             "v9.0.0",
-            "https://github.com/oman-rod/pulsar/releases/tag/v9.0.0",
+            "https://github.com/KIRILLVERNY/pulsar/releases/tag/v9.0.0",
         );
         assert!(
             apply(
